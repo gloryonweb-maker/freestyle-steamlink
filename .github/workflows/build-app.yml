@@ -18,6 +18,8 @@ env:
   # Actions cache is only a fallback: GitHub deletes caches that are not used.
   # Never sign with a new key, or the TV refuses to update the app in place.
   KEY_PW: freelink-author-key
+  # Checksum of the author key file, to catch a wrong or damaged key.
+  KEY_SHA256: d247a1c784a9e89aa08f3102f65e78d4fe2f0de5f63c827f39018382f4ac6943
 
 jobs:
   # 1) Compile the Moonlight core to WebAssembly with Samsung's Emscripten.
@@ -91,13 +93,13 @@ jobs:
         run: |
           mkdir -p keystore
           if [ -n "$AUTHOR_P12_BASE64" ]; then
-            echo "$AUTHOR_P12_BASE64" | base64 -d > keystore/freelink-author.p12
-            echo "Using the key from the repository secret."
+            echo "$AUTHOR_P12_BASE64" | base64 -d > keystore/freelink-author.p12 || true
+            echo "::notice::Using the key from the AUTHOR_P12_BASE64 secret."
           else
             echo "::warning::AUTHOR_P12_BASE64 is not set. Using the cached key."
           fi
-          if [ ! -s keystore/freelink-author.p12 ]; then
-            echo "::error::No signing key. Set the AUTHOR_P12_BASE64 secret from the owner's backup."
+          if ! echo "$KEY_SHA256  keystore/freelink-author.p12" | sha256sum -c --quiet; then
+            echo "::error::The signing key is missing or wrong. Set the AUTHOR_P12_BASE64 secret again from the owner's backup."
             exit 1
           fi
 
