@@ -267,8 +267,12 @@ std::string address, std::string randomNumber) {
 
   printf("pair address: %s result: %d\n", address.c_str(), err);
   if (err == 0) {
+    // Copy the server certificate before freeing it. Passing ppkstr after
+    // free() handed a corrupted certificate to the app, so the next HTTPS
+    // request to the host was refused and pairing looked like it failed.
+    std::string serverCert(ppkstr);
     free(ppkstr);
-    PostPromiseMessage(callbackId, "resolve", ppkstr);
+    PostPromiseMessage(callbackId, "resolve", serverCert);
   } else {
     PostPromiseMessage(callbackId, "reject", std::to_string(err));
   }
