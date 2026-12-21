@@ -313,18 +313,28 @@ function pairTo(nvhttpHost, onSuccess, onFailure) {
     Navigation.push(Views.PairingDialog);
 
     $('#cancelPairingDialog').off('click');
+    var pairingEnded = false; // paired, failed or cancelled
     $('#cancelPairingDialog').on('click', function() {
       pairingDialog.close();
       Navigation.pop();
+      if (!pairingEnded) {
+        pairingEnded = true;
+        nvhttpHost.cancelPairing();
+        onFailure();
+      }
     });
 
     console.log('%c[index.js]', 'color: green;', 'Sending pairing request to ' + nvhttpHost.hostname + ' with PIN: ' + randomNumber);
     nvhttpHost.pair(randomNumber).then(function() {
+      if (pairingEnded) return;
+      pairingEnded = true;
       snackbarLog('PC와 연결됐어요');
       pairingDialog.close();
       Navigation.pop();
       onSuccess();
     }, function(failedPairing) {
+      if (pairingEnded) return;
+      pairingEnded = true;
       snackbarLog(nvhttpHost.hostname + ' 와 연결하지 못했어요');
       if (nvhttpHost.currentGame != 0) {
         $('#pairingDialogText').html(nvhttpHost.hostname + ' 에서 이미 스트리밍 중이에요. 스트리밍을 끝내고 다시 연결해 주세요.');
@@ -354,6 +364,7 @@ function hostChosen(host) {
         Navigation.push(Views.Apps);
       },
       function() {
+        api = null; // back on the PC list
         startPollingHosts();
       });
   } else {

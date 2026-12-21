@@ -558,12 +558,26 @@ NvHTTP.prototype = {
     }.bind(this))
   },
 
+  // Drops a pairing that is waiting for its PIN. Sunshine ends the pairing of
+  // this uniqueid when it gets a pair request without a known step, which also
+  // ends our own pending request. Never rejects.
+  cancelPairing: function() {
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 3000);
+    var done = function() { clearTimeout(timer); };
+    return fetch(this._baseUrlHttp + '/pair?uniqueid=' + this.clientUid + '&devicename=roth&updateState=1', { mode: 'no-cors', cache: 'no-store', signal: controller.signal }).then(done, done);
+  },
+
   pair: function(randomNumber) {
     return this.refreshServerInfo().then(function() {
       if (this.paired && this.ppkstr)
         return true;
 
-      return sendMessage('pair', [this.serverMajorVersion.toString(), this.address, randomNumber]).then(function(ppkstr) {
+      // An earlier attempt may still be waiting on the PC (the app was closed
+      // while the PIN was showing), and the PC refuses a second one.
+      return this.cancelPairing().then(function() {
+        return sendMessage('pair', [this.serverMajorVersion.toString(), this.address, randomNumber]);
+      }.bind(this)).then(function(ppkstr) {
         this.ppkstr = ppkstr;
         return sendMessage('openUrl', [this._baseUrlHttps + '/pair?uniqueid=' + this.clientUid + '&devicename=roth&updateState=1&phrase=pairchallenge', this.ppkstr, false]).then(function(ret) {
           $xml = this._parseXML(ret);
