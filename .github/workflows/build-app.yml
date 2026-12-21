@@ -14,8 +14,9 @@ permissions:
 
 env:
   TIZEN_STUDIO_VER: 5.6
-  # The author key only lives in the Actions cache of this repo. Keep the
-  # same key between builds, or the TV refuses to update the app in place.
+  # The author key comes from the repository secret AUTHOR_P12_BASE64. The
+  # Actions cache is only a fallback: GitHub deletes caches that are not used.
+  # Never sign with a new key, or the TV refuses to update the app in place.
   KEY_PW: freelink-author-key
 
 jobs:
@@ -78,12 +79,27 @@ jobs:
           name: widget
           path: widget
 
-      - name: Restore author certificate
-        id: keycache
+      - name: Restore author certificate (fallback)
         uses: actions/cache@v4
         with:
           path: keystore
           key: freelink-author-key-v1
+
+      - name: Load author certificate
+        env:
+          AUTHOR_P12_BASE64: ${{ secrets.AUTHOR_P12_BASE64 }}
+        run: |
+          mkdir -p keystore
+          if [ -n "$AUTHOR_P12_BASE64" ]; then
+            echo "$AUTHOR_P12_BASE64" | base64 -d > keystore/freelink-author.p12
+            echo "Using the key from the repository secret."
+          else
+            echo "::warning::AUTHOR_P12_BASE64 is not set. Using the cached key."
+          fi
+          if [ ! -s keystore/freelink-author.p12 ]; then
+            echo "::error::No signing key. Set the AUTHOR_P12_BASE64 secret from the owner's backup."
+            exit 1
+          fi
 
       - name: Install Tizen Studio CLI
         run: |
@@ -94,12 +110,6 @@ jobs:
           ./tizen-installer --accept-license "${GITHUB_WORKSPACE}/tizen-studio" > installer.log 2>&1 || { tail -60 installer.log; exit 1; }
           rm tizen-installer
           echo "${GITHUB_WORKSPACE}/tizen-studio/tools/ide/bin" >> "$GITHUB_PATH"
-
-      - name: Create author certificate (first run only)
-        if: steps.keycache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p keystore
-          tizen certificate -a FreeLink -p "$KEY_PW" -c KR -n gloryonweb -f freelink-author -- "${GITHUB_WORKSPACE}/keystore"
 
       - name: Write signing profile
         run: |
