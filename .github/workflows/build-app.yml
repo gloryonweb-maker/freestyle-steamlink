@@ -141,9 +141,12 @@ jobs:
           npm run build
           ls -la ../widget/service
 
-      - name: Set app version (1.0.<build number>)
+      # Versions count 1.0.9 -> 1.1.0 -> ... -> 1.1.9 -> 1.2.0 (last digit 0-9).
+      # Build 10 was published as 1.0.10 and replaced by 1.1.0 (build 11).
+      - name: Set app version
         run: |
-          VER="1.0.${GITHUB_RUN_NUMBER}"
+          C=$((GITHUB_RUN_NUMBER - 1))
+          VER="1.$((C / 10)).$((C % 10))"
           echo "APP_VER=${VER}" >> "$GITHUB_ENV"
           sed -i "s/ version=\"[0-9.]*\" viewmodes/ version=\"${VER}\" viewmodes/" widget/config.xml
           grep -o 'version="[0-9.]*" viewmodes' widget/config.xml
@@ -188,7 +191,8 @@ jobs:
           node --experimental-sea-config sea-config.json
           cp "$(node -p process.execPath)" dist/FreeLink-Installer.exe
           npx postject dist/FreeLink-Installer.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-          echo "APP_VER=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          C=$((GITHUB_RUN_NUMBER - 1))
+          echo "APP_VER=1.$((C / 10)).$((C % 10))" >> "$GITHUB_ENV"
       - name: Add to the release
         uses: softprops/action-gh-release@v2
         with:

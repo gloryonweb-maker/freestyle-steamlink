@@ -116,6 +116,6 @@ Host PC IP를 `127.0.0.1`로 해 뒀다면 앱을 켤 때 새 버전이 **알아
 - `service-src/` : 백그라운드 서비스. GitHub 최신 릴리스를 확인해서 TV에서 직접 설치해요 (127.0.0.1:8097, `wasm/platform/updater-client.js`가 불러요).
 - `installer/` : 윈도우 설치 프로그램 (`FreeLink-Installer.exe`)
 - `android/` : 안드로이드 설치 앱 (`FreeLink-Installer.apk`). `build-android.yml`이 빌드해서 `android` 릴리스에 올려요.
-- `.github/workflows/build-app.yml` : main에 올라가면 WASM 빌드 → 서비스 빌드 → .wgt 서명 → 설치 프로그램까지 만들어 릴리스(v1.0.x)에 올려요.
+- `.github/workflows/build-app.yml` : main에 올라가면 WASM 빌드 → 서비스 빌드 → .wgt 서명 → 설치 프로그램까지 만들어 릴리스에 올려요. 버전은 1.0.9 → 1.1.0 → … → 1.1.9 → 1.2.0처럼 끝자리가 0~9로 올라가요.
 
 원래 Moonlight 설명은 [README.moonlight.md](README.moonlight.md)에 있어요.
