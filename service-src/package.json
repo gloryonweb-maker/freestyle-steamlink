@@ -1,0 +1,21 @@
+{
+  "name": "freelink-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Background service for FreeLink: installs new releases on the TV by itself.",
+  "main": "index.js",
+  "scripts": {
+    "build": "babel index.js updater.js --out-dir transpiled && ncc build transpiled/index.js -o ../widget/service --minify"
+  },
+  "dependencies": {
+    "adbhost": "0.0.2",
+    "qrcode-generator": "1.4.4",
+    "ws": "4.1.0"
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.26.4",
+    "@babel/core": "^7.26.0",
+    "@babel/preset-env": "^7.26.0",
+    "@vercel/ncc": "^0.38.3"
+  }
+}

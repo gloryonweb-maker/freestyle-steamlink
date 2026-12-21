@@ -27,7 +27,18 @@
 
 준비물: 윈도우 PC 1대 (프리스타일과 같은 와이파이), 휴대폰 **SmartThings 앱** (프리스타일 리모컨에는 숫자 버튼이 없어서 필요해요)
 
-### 2-1. 설치 프로그램 내려받기
+### 안드로이드 폰으로 설치 (PC 없이)
+
+👉 **[FreeLink-Installer.apk 내려받기](https://github.com/gloryonweb-maker/freestyle-steamlink/releases/download/android/FreeLink-Installer.apk)** (안드로이드 폰에서 누르세요)
+
+1. 내려받은 파일을 눌러 설치해요. "출처를 알 수 없는 앱" 허용 창이 뜨면 허용해요.
+2. 폰과 프리스타일을 같은 와이파이에 두고 **FreeLink 설치** 앱을 열어 **FreeLink 설치하기**를 눌러요.
+3. 앱이 프리스타일을 찾고, 개발자 모드 켜는 법과 **Host PC IP에 넣을 숫자(이 폰의 IP)** 를 보여 줘요. 그대로 따라 하면 다시 켜질 때 알아서 설치해요.
+4. 끝나면 앱이 알려 주는 대로 Host PC IP를 `127.0.0.1`로 바꾸고 재부팅해요. (자동 업데이트용)
+
+아이폰은 지원하지 않아요. 윈도우 PC로 설치하려면 아래를 따라 하세요.
+
+### 2-1. 설치 프로그램 내려받기 (윈도우 PC)
 
 👉 **[FreeLink-Installer.exe 내려받기](https://github.com/gloryonweb-maker/freestyle-steamlink/releases/latest/download/FreeLink-Installer.exe)**
 
@@ -46,9 +57,17 @@
 4. 개발자 모드를 **켜기(On)**, **Host PC IP** 칸에 프로그램이 보여 준 숫자를 넣어요.
 5. **확인** → 프리스타일 재부팅. 다시 켜지면 프로그램이 알아서 설치를 마쳐요. (1~2분)
 
-> 이미 CloudPlay를 설치했던 프리스타일이라면 개발자 모드가 켜져 있으니, Host PC IP만 이 PC의 IP로 바꾸고 재부팅하면 돼요.
+### 2-3. 마지막 설정 한 번 (자동 업데이트)
 
-### 2-3. Tizen Studio로 직접 설치 (개발자용)
+1. 다시 메인 화면 → **[앱]** → 맨 아래 **[앱 설정]** 에서 SmartThings 리모컨의 **123** → **1 2 3 4 5**
+2. 개발자 모드는 켜 둔 채로, **Host PC IP** 를 **`127.0.0.1`** 로 바꿔요.
+3. **확인** → 재부팅
+
+이렇게 해 두면 FreeLink에 들어 있는 백그라운드 서비스가 앱을 켤 때마다 새 버전을 확인해서 **알아서 설치**해요.
+
+> 이미 CloudPlay를 설치하고 Host PC IP를 127.0.0.1로 해 둔 프리스타일이라면, 설치할 때만 Host PC IP를 이 PC(폰)의 IP로 바꿨다가 설치 후 다시 127.0.0.1로 돌려 두면 돼요. 두 앱의 자동 업데이트가 같이 작동해요.
+
+### 2-4. Tizen Studio로 직접 설치 (개발자용)
 
 ```bash
 sdb connect <프리스타일 IP>
@@ -74,7 +93,7 @@ tizen install -n FreeLink.wgt -t <기기 이름>   # sdb devices 로 기기 이�
 
 ## 업데이트
 
-새 버전이 나오면 `FreeLink-Installer.exe`를 다시 실행하면 돼요. (개발자 모드와 Host PC IP는 그대로 두세요)
+Host PC IP를 `127.0.0.1`로 해 뒀다면 앱을 켤 때 새 버전이 **알아서 설치**돼요. (설치 중이라는 안내가 뜨고 1~2분 뒤 앱이 꺼지면 다시 켜세요)
 
 ## 안 될 때
 
@@ -89,7 +108,9 @@ tizen install -n FreeLink.wgt -t <기기 이름>   # sdb devices 로 기기 이�
   - `wasm/platform/index.js` : 자동 연결·스팀 자동 실행 (`maybeQuickStart`, `findSteamApp`)
   - `res/config.xml` : 앱 정보 (`FrstySteam.FreeLink`)
 - `moonlight-common-c/`, `opus/`, `h264bitstream/`, `libgamestream/` : 스트리밍 라이브러리
+- `service-src/` : 백그라운드 서비스. GitHub 최신 릴리스를 확인해서 TV에서 직접 설치해요 (127.0.0.1:8097, `wasm/platform/updater-client.js`가 불러요).
 - `installer/` : 윈도우 설치 프로그램 (`FreeLink-Installer.exe`)
-- `.github/workflows/build-app.yml` : main에 올라가면 WASM 빌드 → .wgt 서명 → 설치 프로그램까지 만들어 릴리스(v1.0.x)에 올려요.
+- `android/` : 안드로이드 설치 앱 (`FreeLink-Installer.apk`). `build-android.yml`이 빌드해서 `android` 릴리스에 올려요.
+- `.github/workflows/build-app.yml` : main에 올라가면 WASM 빌드 → 서비스 빌드 → .wgt 서명 → 설치 프로그램까지 만들어 릴리스(v1.0.x)에 올려요.
 
 원래 Moonlight 설명은 [README.moonlight.md](README.moonlight.md)에 있어요.

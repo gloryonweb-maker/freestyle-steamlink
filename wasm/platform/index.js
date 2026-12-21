@@ -27,6 +27,7 @@ function findSteamApp(appList) {
 }
 function maybeQuickStart(host) {
   if (quickStartDone || !quickStartEnabled() || isInGame || api || isDialogOpen) return;
+  if (typeof updateGate !== 'undefined' && updateGate) return; // update check first (updater-client.js)
   if (!host.online || !host.paired) return;
   quickStartDone = true;
   pendingSteamLaunch = true;

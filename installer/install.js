@@ -298,14 +298,20 @@ function devModeGuide(pcIp) {
 
 function finalGuide() {
   line();
-  say('설치 완료! 앱 목록에서 FreeLink를 켜면 돼요.');
+  say('설치 완료! 마지막으로 한 번만 더 설정해 주세요.');
+  say('(이걸 해야 앱을 켤 때 새 버전이 알아서 설치돼요)');
   say();
-  say(' 1. 게임 PC에 Sunshine이 깔려 있어야 해요. (README의 "게임 PC 준비" 참고)');
-  say(' 2. FreeLink를 처음 켜면 게임 PC가 보여요. 고르면 PIN 4자리가 나와요.');
-  say(' 3. PC 브라우저에서 https://localhost:47990 → PIN 메뉴에 그 숫자를 넣어요.');
-  say(' 4. 그다음부터는 FreeLink를 켜기만 하면 바로 스팀 빅픽처가 떠요.');
+  say(' 1. 다시 메인 화면 → [앱] → 맨 아래 [앱 설정]에서 SmartThings 리모컨의 [123] → 1 2 3 4 5 를 눌러요.');
+  say(' 2. 개발자 모드는 [켜기] 그대로 두고, Host PC IP를 아래로 바꿔요.');
   say();
-  say('새 버전이 나오면 이 프로그램을 다시 실행하면 업데이트돼요.');
+  say('        127.0.0.1');
+  say();
+  say(' 3. [확인]을 누르고 프리스타일을 재부팅해요.');
+  say(' 4. 게임 PC에 Sunshine을 깔고, 앱 목록에서 FreeLink를 켜요.');
+  say('    PC를 고르면 PIN 4자리가 나와요. PC 브라우저 https://localhost:47990 → PIN 메뉴에 넣으면 끝이에요.');
+  say();
+  say('그다음부터는 FreeLink를 켜기만 하면 바로 스팀 빅픽처가 떠요.');
+  say('새 버전은 앱을 켤 때 알아서 설치돼요. 이 프로그램은 다시 안 써도 돼요.');
   line();
 }
 

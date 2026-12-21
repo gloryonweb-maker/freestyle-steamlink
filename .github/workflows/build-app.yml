@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
+      - 'android/**'
+      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
 permissions:
@@ -115,6 +117,17 @@ jobs:
           XML
           sed -i 's/^ *//' "${GITHUB_WORKSPACE}/profile/profiles.xml"
           tizen cli-config "profiles.path=${GITHUB_WORKSPACE}/profile/profiles.xml"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build background service (auto update)
+        working-directory: service-src
+        run: |
+          npm ci
+          npm run build
+          ls -la ../widget/service
 
       - name: Set app version (1.0.<build number>)
         run: |

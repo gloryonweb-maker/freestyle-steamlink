@@ -49,3 +49,12 @@ dir.stamp
 
 # Visual Studio
 *.vs/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Installer
+installer/guide-images.js
+installer/dist/
