@@ -165,8 +165,31 @@ NvHTTP.prototype = {
       }.bind(this));
   },
 
+  // Resolves when a host answers on its HTTP port, rejects after 3 seconds.
+  // openUrl requests run one at a time, and a connection to a host that
+  // silently drops packets never finishes, which would block every other host.
+  _checkReachable: function(givenAddress) {
+    if (!givenAddress) {
+      return Promise.reject('no address');
+    }
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 3000);
+    return fetch('http://' + givenAddress + ':47989/serverinfo', { mode: 'no-cors', cache: 'no-store', signal: controller.signal }).then(function() {
+      clearTimeout(timer);
+    }, function(error) {
+      clearTimeout(timer);
+      throw error;
+    });
+  },
+
   // refreshes the server info using a given address.  This is useful for testing whether we can successfully ping a host at a given address
   refreshServerInfoAtAddress: function(givenAddress) {
+    return this._checkReachable(givenAddress).then(function() {
+      return this._requestServerInfoAtAddress(givenAddress);
+    }.bind(this));
+  },
+
+  _requestServerInfoAtAddress: function(givenAddress) {
     if (this.ppkstr == null) {
       // Use HTTP if we have no pinned cert
       return sendMessage('openUrl', ['http://' + givenAddress + ':47989' + '/serverinfo?' + this._buildUidStr(), this.ppkstr, false]).then(function(retHttp) {
