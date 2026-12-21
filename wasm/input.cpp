@@ -194,12 +194,6 @@ void sendLiSendKeyboardEvent(uint32_t keyCode, uint16_t action, char modifiers) 
   LiSendKeyboardEvent(KEY_PREFIX << 8 | keyCode, action, modifiers);
 }
 
-// Types text on the host, whatever its keyboard layout or input language is.
-void sendText(std::string text) {
-  LiSendUtf8TextEvent(text.c_str(), text.length());
-}
-
 EMSCRIPTEN_BINDINGS(input) {
-  emscripten::function("sendText", &sendText);
   emscripten::function("sendLiSendKeyboardEvent", &sendLiSendKeyboardEvent);
 }
