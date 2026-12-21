@@ -20,7 +20,7 @@
 
 1. **Sunshine** 설치: [Sunshine 내려받기](https://github.com/LizardByte/Sunshine/releases/latest) → `sunshine-windows-installer.exe`
 2. 설치 후 PC 브라우저에서 **https://localhost:47990** 접속 → 처음 한 번 아이디·비밀번호를 만들어요. (인증서 경고가 나오면 "고급 → 계속")
-3. **Applications** 메뉴에 **Steam Big Picture**가 있는지 확인해요. (기본으로 들어 있어요. 없으면 Add New → 이름 `Steam Big Picture`, 명령 `steam://open/bigpicture`)
+3. **Applications** 메뉴에 **Steam Big Picture**가 있는지 확인해요. (**Desktop**과 함께 기본으로 들어 있어요. 둘 다 지우지 마세요. 없으면 Add New → 이름 `Steam Big Picture`, 명령 `steam://open/bigpicture`)
 4. PC와 프리스타일은 **같은 공유기(와이파이)** 에 있어야 해요. PC는 랜선 연결을 추천해요.
 
 ## 2. 프리스타일(TV)에 앱 설치
@@ -92,7 +92,7 @@ tizen install -n FreeLink.wgt -t <기기 이름>   # sdb devices 로 기기 이�
   - **종료하기**: 스팀 빅픽처까지 끄고 앱을 닫아요. 다음에 켜면 빅픽처가 새로 열려요.
   - **스팀 메뉴 열기**: 빅픽처의 스팀 메뉴를 열어요. (단축키 Ctrl+1과 Shift+Tab을 보내요)
   - 메뉴는 게임패드 **십자키나 왼쪽 스틱**으로 움직이고 **A**로 골라요. **B**는 계속하기예요.
-- 앱을 켤 때마다 **빅픽처가 새로 열려요.** 종료하기를 누르지 않고 앱만 껐다면 PC에는 게임이 그대로 켜져 있다가, 다음에 앱을 켤 때 이전 화면을 끝내고 새로 시작해요. 이때 하던 게임이 꺼질 수 있으니 저장하고 끄세요.
+- 앱을 켤 때마다 **빅픽처가 열려요.** 연결되면 PC에서 실행 창(Win+R)을 잠깐 열어 빅픽처를 켜요. 종료하기를 누르지 않고 앱만 껐다면 하던 게임은 PC에 그대로 있어요.
 - 스트리밍만 끊기: 게임패드 **LB + RB + 뒤로(View) + 시작(Menu)** 를 같이 누르거나 리모컨 **빨간 버튼**(있는 경우)을 눌러요. 앱을 끄지 않고 목록에서 **Steam Big Picture**를 다시 고르면 보던 화면이 이어서 나와요.
 - 끊기면 위쪽 메뉴에서 해상도 720p, 화질(비트레이트) 10~15Mbps로 낮춰 보세요. 프리스타일은 1080p 60FPS, H264가 가장 무난해요.
 

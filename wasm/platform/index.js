@@ -701,7 +701,7 @@ function showApps(host) {
     if (pendingSteamLaunch) {
       pendingSteamLaunch = false;
       if (steamApp) {
-        setTimeout(function() { startNewSteam(host, steamApp.id); }, 300);
+        setTimeout(function() { startSteam(host, steamApp, sortedAppList); }, 300);
       } else {
         snackbarLog('게임 목록에 스팀이 없어요. Sunshine에 Steam Big Picture를 추가해 주세요.');
       }
@@ -722,7 +722,12 @@ function showApps(host) {
         gameCard.innerHTML = `<div class="game-title">${app.title}</div>`
 
         gameCard.addEventListener('click', e => {
-          startGame(host, app.id)
+          if (app === steamApp) {
+            startSteam(host, steamApp, sortedAppList);
+          } else {
+            openBigPictureOnConnect = false;
+            startGame(host, app.id);
+          }
         })
         gameCard.addEventListener('mouseover', e => {
           gameCard.focus();
@@ -797,30 +802,68 @@ function showAppsMode() {
 }
 
 
-// Used by auto connect: always opens a new Steam Big Picture. Sunshine does not
-// notice when Big Picture is closed on the PC, so resuming a session left from
-// an earlier time could show the bare desktop. Choosing the Steam card by hand
-// still resumes.
-const STEAM_CLOSE_DELAY = 2000; // Steam needs a moment to close the old window
-function startNewSteam(host, appID) {
-  var giveUp = function(error) {
-    console.error('%c[index.js, startNewSteam]', 'color: green;', 'Could not start a new session: ' + error);
-    snackbarLog('PC에 연결하지 못했어요');
-    showApps(host);
-  };
-
+// Opens Steam Big Picture on the PC.
+//
+// Sunshine's own "Steam Big Picture" entry is not used on a Windows PC. When
+// that session ends, Sunshine runs steam://close/bigpicture and waits for it
+// without a limit. If Steam is not running, that starts Steam instead, and the
+// PC answers nobody until Steam is closed. So stream the plain desktop, which
+// has nothing to clean up, and open Big Picture from the Run window. That also
+// brings Big Picture back when it was closed on the PC, and keeps a running game.
+var openBigPictureOnConnect = false; // set for the stream that is starting
+function startSteam(host, steamApp, appList) {
+  var desktop = windowsDesktopApp(steamApp, appList);
+  openBigPictureOnConnect = !!desktop;
+  // A session of the Steam entry (from an earlier version) is resumed, because
+  // ending it could block the PC.
   host.refreshServerInfo().then(function() {
-    if (host.currentGame != appID) { // nothing to end, or another app: startGame asks first
-      startGame(host, appID);
-      return;
-    }
-    $('#loadingMessage').text('스팀 빅픽처를 새로 여는 중…');
-    playGameMode();
-    return host.quitApp().then(function() {
-      // If the PC kept the session after all, startGame resumes it.
-      setTimeout(function() { startGame(host, appID); }, STEAM_CLOSE_DELAY);
-    });
-  }).catch(giveUp);
+    startGame(host, desktop && host.currentGame != steamApp.id ? desktop.id : steamApp.id);
+  }, function(error) {
+    console.error('%c[index.js, startSteam]', 'color: green;', 'Failed to refresh server info: ' + error);
+    snackbarLog('PC에 연결하지 못했어요');
+  });
+}
+
+// The "Desktop" entry if the host looks like Sunshine on Windows, else null.
+// Wolf calls its entry "Steam", and Sunshine on Linux adds "Low Res Desktop".
+function windowsDesktopApp(steamApp, appList) {
+  var byTitle = function(title) { return appList.filter(function(a) { return a.title === title; })[0]; };
+  if (!/big\s*picture/i.test(steamApp.title) || byTitle('Low Res Desktop')) return null;
+  return byTitle('Desktop') || null;
+}
+
+const KEY_DOWN = 0x03, KEY_UP = 0x04;
+const MOD_SHIFT = 0x01, MOD_CTRL = 0x02, MOD_META = 0x08;
+const VK_TAB = 0x09, VK_RETURN = 0x0D, VK_1 = 0x31, VK_R = 0x52, VK_LWIN = 0x5B, VK_LSHIFT = 0xA0, VK_LCONTROL = 0xA2;
+
+// Sends [key, action, modifiers] events to the PC, 50 ms apart.
+function sendKeys(events) {
+  events.forEach(function(event, i) {
+    setTimeout(function() {
+      Module.sendLiSendKeyboardEvent(0x80 << 8 | event[0], event[1], event[2]);
+    }, 50 * i);
+  });
+}
+
+// Runs a command in the Windows Run window (Win+R). Calls done() afterwards.
+function runOnWindows(command, done) {
+  sendKeys([[VK_LWIN, KEY_DOWN, MOD_META], [VK_R, KEY_DOWN, MOD_META], [VK_R, KEY_UP, MOD_META], [VK_LWIN, KEY_UP, 0]]);
+  // The window needs a moment to open, or the text would go somewhere else.
+  setTimeout(function() { Module.sendText(command); }, 1200);
+  setTimeout(function() { sendKeys([[VK_RETURN, KEY_DOWN, 0], [VK_RETURN, KEY_UP, 0]]); }, 1500);
+  if (done) setTimeout(done, 2500);
+}
+
+// Called when the stream has started.
+var bigPictureFromRun = false; // this stream opened Big Picture with runOnWindows
+function onStreamStarted() {
+  bigPictureFromRun = openBigPictureOnConnect;
+  openBigPictureOnConnect = false;
+  if (bigPictureFromRun) {
+    setTimeout(function() {
+      if (isInGame && !quitAfterStream) runOnWindows('steam://open/bigpicture');
+    }, 1000);
+  }
 }
 
 // start the given appID.  if another app is running, offer to quit it.
@@ -894,7 +937,7 @@ function startGame(host, appID) {
       var rikeyid = generateRemoteInputKeyId();
       var gamepadMask = getConnectedGamepadMask();
 
-      $('#loadingMessage').text(appToStart.title + ' 시작하는 중…');
+      $('#loadingMessage').text(openBigPictureOnConnect ? '스팀 빅픽처를 여는 중…' : appToStart.title + ' 시작하는 중…');
       playGameMode();
 
       if (host.currentGame == appID) { // if user wants to launch the already-running app, then we resume it.
@@ -1016,8 +1059,7 @@ function fullscreenNaclModule() {
 
 // Menu over the stream, opened with the Xbox button (or View + Menu held for a
 // second). Quitting here also closes Steam Big Picture on the PC. Leaving the
-// app any other way keeps the session there until the next start, which ends it
-// and opens a new one (startNewSteam).
+// app any other way keeps the session there, and the next start resumes it.
 var isStreamMenuOpen = false;
 var quitAfterStream = false;
 
@@ -1033,18 +1075,10 @@ function toggleStreamMenu() {
 // for its Game Bar, so sending that button does not always reach Steam.
 // Ctrl+1 works on the Big Picture screens, Shift+Tab during a game.
 function openSteamMenu() {
-  const KEY_DOWN = 0x03, KEY_UP = 0x04;
-  const SHIFT = 0x01, CTRL = 0x02;
-  const VK_TAB = 0x09, VK_1 = 0x31, VK_LSHIFT = 0xA0, VK_LCONTROL = 0xA2;
-  const events = [
-    [VK_LCONTROL, KEY_DOWN, CTRL], [VK_1, KEY_DOWN, CTRL], [VK_1, KEY_UP, CTRL], [VK_LCONTROL, KEY_UP, 0],
-    [VK_LSHIFT, KEY_DOWN, SHIFT], [VK_TAB, KEY_DOWN, SHIFT], [VK_TAB, KEY_UP, SHIFT], [VK_LSHIFT, KEY_UP, 0],
-  ];
-  events.forEach(function(event, i) {
-    setTimeout(function() {
-      Module.sendLiSendKeyboardEvent(0x80 << 8 | event[0], event[1], event[2]);
-    }, 50 * i);
-  });
+  sendKeys([
+    [VK_LCONTROL, KEY_DOWN, MOD_CTRL], [VK_1, KEY_DOWN, MOD_CTRL], [VK_1, KEY_UP, MOD_CTRL], [VK_LCONTROL, KEY_UP, 0],
+    [VK_LSHIFT, KEY_DOWN, MOD_SHIFT], [VK_TAB, KEY_DOWN, MOD_SHIFT], [VK_TAB, KEY_UP, MOD_SHIFT], [VK_LSHIFT, KEY_UP, 0],
+  ]);
 }
 
 function openStreamMenu() {
@@ -1067,7 +1101,12 @@ function openStreamMenu() {
   $('#streamMenuQuit').off('click').on('click', function() {
     closeStreamMenu();
     quitAfterStream = true;
-    Module.stopStream(); // goes on in quitSessionAndExit() when it has stopped
+    var stop = function() { Module.stopStream(); }; // goes on in quitSessionAndExit() when it has stopped
+    if (bigPictureFromRun) {
+      runOnWindows('steam://close/bigpicture', stop);
+    } else {
+      stop();
+    }
   });
 }
 
@@ -1089,7 +1128,12 @@ function quitSessionAndExit(host) {
 
   var exit = function() { tizen.application.getCurrentApplication().exit(); };
   setTimeout(exit, 6000); // the PC may not answer
-  host.quitApp().then(exit, exit);
+  host.getAppById(host.currentGame).then(function(app) {
+    // Ending a session of Sunshine's Steam entry could block the PC (see
+    // startSteam). Big Picture is closed already, so leave that session.
+    if (bigPictureFromRun && app && /big\s*picture/i.test(app.title)) return exit();
+    return host.quitApp().then(exit);
+  }).catch(exit);
 }
 
 function stopGameWithConfirmation() {

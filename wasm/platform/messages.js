@@ -100,6 +100,7 @@ function handleMessage(msg) {
     $('body').css('backgroundColor', 'transparent');
     $("#nacl_module").css("display", "");
     $("#nacl_module").focus();
+    onStreamStarted();
 
     // Keep the display awake while streaming
     if (runningOnChrome()) {
