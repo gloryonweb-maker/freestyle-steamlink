@@ -25,8 +25,6 @@ static std::atomic<bool> streamMenuOpen(false);
 // After it closes, stay idle until every button is up, so that the press that
 // chose a menu item does not reach the game.
 static std::atomic<bool> waitForRelease(false);
-// Remaining polls in which the Xbox button is reported as pressed to the host.
-static std::atomic<int> guideTapPolls(0);
 
 void setStreamMenuOpen(bool open) {
   if (!open) {
@@ -34,8 +32,6 @@ void setStreamMenuOpen(bool open) {
   }
   streamMenuOpen = open;
 }
-
-void tapGuideButton() { guideTapPolls = POLLS_PER_SECOND / 10; }
 
 // For explanation on ordering, see: https://www.w3.org/TR/gamepad/#remapping
 // Enumeration for gamepad axes
@@ -117,7 +113,6 @@ void MoonlightInstance::PollGamepads() {
   bool menuComboDown = false;
   bool anyButtonDown = false;
   const bool blockInput = streamMenuOpen || waitForRelease;
-  bool tapGuide = !streamMenuOpen && guideTapPolls > 0;
 
   // Iterate through connected gamepads and process their input
   for (int gamepadID = 0; gamepadID < numGamepads; ++gamepadID) {
@@ -152,17 +147,12 @@ void MoonlightInstance::PollGamepads() {
     menuComboDown |= buttonFlags == STREAM_MENU_BUTTONS_FLAGS;
     anyButtonDown |= buttonFlags != 0;
 
-    // The Xbox button is ours; the menu can pass it on to Steam.
+    // The Xbox button is ours.
     buttonFlags &= ~SPECIAL_FLAG;
     if (blockInput) {
       buttonFlags = 0;
       leftTrigger = rightTrigger = 0;
       leftStickX = leftStickY = rightStickX = rightStickY = 0;
-    }
-    if (tapGuide) {
-      buttonFlags |= SPECIAL_FLAG;
-      tapGuide = false; // first controller only
-      --guideTapPolls;
     }
 
     static auto startPressTime = std::chrono::steady_clock::now();
@@ -243,7 +233,6 @@ void MoonlightInstance::PollGamepads() {
 
 EMSCRIPTEN_BINDINGS(stream_menu) {
   emscripten::function("setStreamMenuOpen", &setStreamMenuOpen);
-  emscripten::function("tapGuideButton", &tapGuideButton);
 }
 
 void MoonlightInstance::ClControllerRumble(unsigned short controllerNumber, unsigned short lowFreqMotor, unsigned short highFreqMotor) {

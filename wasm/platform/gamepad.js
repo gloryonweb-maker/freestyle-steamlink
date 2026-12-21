@@ -3,38 +3,53 @@ const Controller = (function() {
 
   const gamepads = {};
 
-  class Button {
-    constructor(button) {
-      this.value = button.value;
-      this.pressed = button.pressed;
-    }
-  }
+  // The left stick works like the D-pad. It has to move further to press than
+  // to stay pressed, so that it does not flicker around one position.
+  const STICK_PRESS = 0.6;
+  const STICK_RELEASE = 0.4;
+  const STICK_DIRECTIONS = [
+    {button: 12, axis: 1, sign: -1}, // up
+    {button: 13, axis: 1, sign: 1},  // down
+    {button: 14, axis: 0, sign: -1}, // left
+    {button: 15, axis: 0, sign: 1},  // right
+  ];
 
   class Gamepad {
     constructor(gamepad) {
-      this.buttons = gamepad.buttons.map((button) => new Button(button));
+      this.stick = {};
+      this.pressed = this.read(gamepad);
     }
 
-    analyzeButtons(newButtons) {
-      if (this.buttons.length !== newButtons.length) {
-        console.error('New buttons layout does not match saved one');
-        return;
+    // Returns the pressed state of every button, with the stick mixed in.
+    read(gamepad) {
+      const pressed = [];
+      for (let i = 0; i < gamepad.buttons.length; ++i) {
+        pressed.push(gamepad.buttons[i].pressed);
       }
+      for (const {button, axis, sign} of STICK_DIRECTIONS) {
+        const value = (gamepad.axes[axis] || 0) * sign;
+        this.stick[button] = value > (this.stick[button] ? STICK_RELEASE : STICK_PRESS);
+        pressed[button] = !!pressed[button] || this.stick[button];
+      }
+      return pressed;
+    }
 
-      for (let i = 0; i < newButtons.length; ++i) {
-        if (this.buttons[i].pressed !== newButtons[i].pressed) {
+    analyze(gamepad) {
+      const oldPressed = this.pressed;
+      this.pressed = this.read(gamepad);
+
+      for (let i = 0; i < this.pressed.length; ++i) {
+        if (!!oldPressed[i] !== !!this.pressed[i]) {
           window.dispatchEvent(
               new CustomEvent('gamepadbuttonpressed',
                   {
                     detail: {
                       key: i,
-                      pressed: newButtons[i].pressed,
+                      pressed: !!this.pressed[i],
                     },
                   }));
         }
       }
-
-      this.buttons = newButtons.map((button) => new Button(button));
     }
   }
 
@@ -43,15 +58,18 @@ const Controller = (function() {
   }
 
   function gamepadDisconnected(gamepad) {
-    delete gamepad[gamepad.index];
+    delete gamepads[gamepad.index];
   }
 
   function analyzeGamepad(gamepad) {
-    const index = gamepad.index;
-    const pGamepad = gamepads[index];
+    const pGamepad = gamepads[gamepad.index];
 
     if (pGamepad) {
-      pGamepad.analyzeButtons(gamepad.buttons);
+      pGamepad.analyze(gamepad);
+    } else {
+      // Do not rely on the gamepadconnected event alone: a controller that was
+      // connected before the app started may never send it.
+      gamepadConnected(gamepad);
     }
   }
 

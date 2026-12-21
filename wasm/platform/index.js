@@ -1029,8 +1029,29 @@ function toggleStreamMenu() {
   }
 }
 
+// Opens Steam's own menu with the keyboard. Windows 11 may keep the Xbox button
+// for its Game Bar, so sending that button does not always reach Steam.
+// Ctrl+1 works on the Big Picture screens, Shift+Tab during a game.
+function openSteamMenu() {
+  const KEY_DOWN = 0x03, KEY_UP = 0x04;
+  const SHIFT = 0x01, CTRL = 0x02;
+  const VK_TAB = 0x09, VK_1 = 0x31, VK_LSHIFT = 0xA0, VK_LCONTROL = 0xA2;
+  const events = [
+    [VK_LCONTROL, KEY_DOWN, CTRL], [VK_1, KEY_DOWN, CTRL], [VK_1, KEY_UP, CTRL], [VK_LCONTROL, KEY_UP, 0],
+    [VK_LSHIFT, KEY_DOWN, SHIFT], [VK_TAB, KEY_DOWN, SHIFT], [VK_TAB, KEY_UP, SHIFT], [VK_LSHIFT, KEY_UP, 0],
+  ];
+  events.forEach(function(event, i) {
+    setTimeout(function() {
+      Module.sendLiSendKeyboardEvent(0x80 << 8 | event[0], event[1], event[2]);
+    }, 50 * i);
+  });
+}
+
 function openStreamMenu() {
   isStreamMenuOpen = true;
+  // A button held in the game must not repeat in the menu.
+  repeatAction = null;
+  clearTimeout(repeatStartTimeout);
   Module.setStreamMenuOpen(true);
   document.querySelector('#streamMenuDialog').showModal();
   Views.StreamMenu.view.index = 0;
@@ -1041,7 +1062,7 @@ function openStreamMenu() {
   $('#streamMenuContinue').off('click').on('click', closeStreamMenu);
   $('#streamMenuSteam').off('click').on('click', function() {
     closeStreamMenu();
-    Module.tapGuideButton();
+    openSteamMenu();
   });
   $('#streamMenuQuit').off('click').on('click', function() {
     closeStreamMenu();
