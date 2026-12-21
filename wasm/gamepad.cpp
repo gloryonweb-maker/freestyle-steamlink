@@ -1,5 +1,6 @@
 #include "moonlight_wasm.hpp"
 
+#include <atomic>
 #include <iostream>
 #include <array>
 #include <utility>
@@ -14,6 +15,27 @@
 // Define a combination of buttons on the Xbox controller to stop streaming
 const short STOP_STREAM_BUTTONS_FLAGS = LB_FLAG | RB_FLAG | BACK_FLAG | PLAY_FLAG;
 bool isMouseEmulationActive = false;
+
+// The Xbox button opens FreeLink's own menu. View + Menu held for a second does
+// the same, for controllers or TVs that do not pass the Xbox button on.
+const short STREAM_MENU_BUTTONS_FLAGS = BACK_FLAG | PLAY_FLAG;
+const int POLLS_PER_SECOND = 200;
+// While the menu is open the host sees an idle controller.
+static std::atomic<bool> streamMenuOpen(false);
+// After it closes, stay idle until every button is up, so that the press that
+// chose a menu item does not reach the game.
+static std::atomic<bool> waitForRelease(false);
+// Remaining polls in which the Xbox button is reported as pressed to the host.
+static std::atomic<int> guideTapPolls(0);
+
+void setStreamMenuOpen(bool open) {
+  if (!open) {
+    waitForRelease = true;
+  }
+  streamMenuOpen = open;
+}
+
+void tapGuideButton() { guideTapPolls = POLLS_PER_SECOND / 10; }
 
 // For explanation on ordering, see: https://www.w3.org/TR/gamepad/#remapping
 // Enumeration for gamepad axes
@@ -89,6 +111,14 @@ void MoonlightInstance::PollGamepads() {
   // Create a mask for active gamepads
   const auto activeGamepadMask = GetActiveGamepadMask(numGamepads);
 
+  static bool menuButtonWasDown = false;
+  static int menuComboPolls = 0;
+  bool menuButtonDown = false;
+  bool menuComboDown = false;
+  bool anyButtonDown = false;
+  const bool blockInput = streamMenuOpen || waitForRelease;
+  bool tapGuide = !streamMenuOpen && guideTapPolls > 0;
+
   // Iterate through connected gamepads and process their input
   for (int gamepadID = 0; gamepadID < numGamepads; ++gamepadID) {
     emscripten_sample_gamepad_data();
@@ -98,18 +128,18 @@ void MoonlightInstance::PollGamepads() {
       continue; /* Skip disconnected gamepads */
     }
 
-    const auto buttonFlags = GetButtonFlags(gamepad);
-    const auto leftTrigger = gamepad.analogButton[GamepadButton::LeftTrigger]
+    auto buttonFlags = GetButtonFlags(gamepad);
+    auto leftTrigger = gamepad.analogButton[GamepadButton::LeftTrigger]
       * std::numeric_limits<unsigned char>::max();
-    const auto rightTrigger = gamepad.analogButton[GamepadButton::RightTrigger]
+    auto rightTrigger = gamepad.analogButton[GamepadButton::RightTrigger]
       * std::numeric_limits<unsigned char>::max();
-    const auto leftStickX = gamepad.axis[GamepadAxis::LeftX]
+    auto leftStickX = gamepad.axis[GamepadAxis::LeftX]
       * std::numeric_limits<short>::max();
-    const auto leftStickY = -gamepad.axis[GamepadAxis::LeftY]
+    auto leftStickY = -gamepad.axis[GamepadAxis::LeftY]
       * std::numeric_limits<short>::max();
-    const auto rightStickX = gamepad.axis[GamepadAxis::RightX]
+    auto rightStickX = gamepad.axis[GamepadAxis::RightX]
       * std::numeric_limits<short>::max();
-    const auto rightStickY = -gamepad.axis[GamepadAxis::RightY]
+    auto rightStickY = -gamepad.axis[GamepadAxis::RightY]
       * std::numeric_limits<short>::max();
 
     if (buttonFlags == STOP_STREAM_BUTTONS_FLAGS) {
@@ -118,9 +148,26 @@ void MoonlightInstance::PollGamepads() {
       return;
     }
 
+    menuButtonDown |= (buttonFlags & SPECIAL_FLAG) != 0;
+    menuComboDown |= buttonFlags == STREAM_MENU_BUTTONS_FLAGS;
+    anyButtonDown |= buttonFlags != 0;
+
+    // The Xbox button is ours; the menu can pass it on to Steam.
+    buttonFlags &= ~SPECIAL_FLAG;
+    if (blockInput) {
+      buttonFlags = 0;
+      leftTrigger = rightTrigger = 0;
+      leftStickX = leftStickY = rightStickX = rightStickY = 0;
+    }
+    if (tapGuide) {
+      buttonFlags |= SPECIAL_FLAG;
+      tapGuide = false; // first controller only
+      --guideTapPolls;
+    }
+
     static auto startPressTime = std::chrono::steady_clock::now();
 
-    if (buttonFlags & PLAY_FLAG) {
+    if ((buttonFlags & PLAY_FLAG) && !(buttonFlags & BACK_FLAG)) {
       auto currentTime = std::chrono::steady_clock::now();
       auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - startPressTime).count();
       if (duration >= 1000) { // Adjust this value to change how long start needs to be pressed 
@@ -182,6 +229,21 @@ void MoonlightInstance::PollGamepads() {
             rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
     }
   }
+
+  if (!anyButtonDown) {
+    waitForRelease = false;
+  }
+
+  menuComboPolls = menuComboDown ? menuComboPolls + 1 : 0;
+  if ((menuButtonDown && !menuButtonWasDown) || menuComboPolls == POLLS_PER_SECOND) {
+    PostToJs("streamMenu");
+  }
+  menuButtonWasDown = menuButtonDown;
+}
+
+EMSCRIPTEN_BINDINGS(stream_menu) {
+  emscripten::function("setStreamMenuOpen", &setStreamMenuOpen);
+  emscripten::function("tapGuideButton", &tapGuideButton);
 }
 
 void MoonlightInstance::ClControllerRumble(unsigned short controllerNumber, unsigned short lowFreqMotor, unsigned short highFreqMotor) {

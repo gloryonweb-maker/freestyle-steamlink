@@ -296,6 +296,19 @@ const Views = {
     enter: function () { mark(this.view.current()) },
     leave: function () { unmark(this.view.current()) },
   },
+  StreamMenu: {
+    view: new ListView(function () {
+      return ['streamMenuContinue', 'streamMenuSteam', 'streamMenuQuit']
+    }),
+    left: function () { this.view.prev() },
+    right: function () { this.view.next() },
+    up: function () { this.view.prev() },
+    down: function () { this.view.next() },
+    accept: function () { document.getElementById(this.view.current()).click() },
+    back: function () { document.getElementById('streamMenuContinue').click() },
+    enter: function () { mark(this.view.current()) },
+    leave: function () { unmark(this.view.current()) },
+  },
   RestartMoonlightDialog: {
     isActive: function () { return isDialogActive('RestartMoonlightDialog') },
     view: new ListView(function () {
@@ -438,6 +451,7 @@ const Navigation = (function () {
     push: Stack.push,
     change: Stack.change,
     pop: Stack.pop,
+    focus: focus,
     start: State.start,
     stop: State.stop,
   };

@@ -95,6 +95,16 @@ main {
 .mdl-dialog__actions button {
     width: 100%;
 }
+#streamMenuDialog button {
+    text-align: center;
+    background-color: #404354;
+    height: 56px;
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+}
+#streamMenuDialog button.hovered {
+    background-color: #00A3C6;
+}
 .mdl-textfield__input {
     width: 152%;
     border-bottom: 1px solid rgba(255, 255, 255, 0.90);

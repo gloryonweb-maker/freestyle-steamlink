@@ -74,6 +74,12 @@ function handleMessage(msg) {
       chrome.power.releaseKeepAwake();
     }
 
+    closeStreamMenu();
+    if (quitAfterStream) {
+      quitSessionAndExit(api);
+      return;
+    }
+
     // Show a termination snackbar message if the termination was unexpected
     var errorCode = parseInt(msg.replace('streamTerminated: ', ''));
     if (errorCode !== 0) {
@@ -87,6 +93,8 @@ function handleMessage(msg) {
       // Return to app list anyway
       showApps(api);
     });
+  } else if (msg === 'streamMenu') {
+    toggleStreamMenu();
   } else if (msg === 'Connection Established') {
     $('#loadingSpinner').css('display', 'none');
     $('body').css('backgroundColor', 'transparent');

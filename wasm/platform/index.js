@@ -988,6 +988,63 @@ function fullscreenNaclModule() {
   module.dispatchEvent(new Event('mousedown'));
 }
 
+// Menu over the stream, opened with the Xbox button (or View + Menu held for a
+// second). Leaving the app any other way keeps the session on the PC, so the
+// next start resumes it. Quitting here ends it, so the next start opens a new
+// Steam Big Picture.
+var isStreamMenuOpen = false;
+var quitAfterStream = false;
+
+function toggleStreamMenu() {
+  if (isStreamMenuOpen) {
+    closeStreamMenu();
+  } else if (isInGame && !quitAfterStream) {
+    openStreamMenu();
+  }
+}
+
+function openStreamMenu() {
+  isStreamMenuOpen = true;
+  Module.setStreamMenuOpen(true);
+  document.querySelector('#streamMenuDialog').showModal();
+  Views.StreamMenu.view.index = 0;
+  Navigation.start();
+  Navigation.push(Views.StreamMenu);
+  Navigation.focus();
+
+  $('#streamMenuContinue').off('click').on('click', closeStreamMenu);
+  $('#streamMenuSteam').off('click').on('click', function() {
+    closeStreamMenu();
+    Module.tapGuideButton();
+  });
+  $('#streamMenuQuit').off('click').on('click', function() {
+    closeStreamMenu();
+    quitAfterStream = true;
+    Module.stopStream(); // goes on in quitSessionAndExit() when it has stopped
+  });
+}
+
+function closeStreamMenu() {
+  if (!isStreamMenuOpen) return;
+  isStreamMenuOpen = false;
+  Navigation.pop();
+  Navigation.stop();
+  document.querySelector('#streamMenuDialog').close();
+  Module.setStreamMenuOpen(false);
+  document.querySelector('#nacl_module').focus();
+}
+
+function quitSessionAndExit(host) {
+  $('#nacl_module').css('display', 'none');
+  $('body').css('backgroundColor', '#282C38');
+  $('#loadingMessage').text('종료하는 중…');
+  $('#loadingSpinner').css('display', 'inline-block');
+
+  var exit = function() { tizen.application.getCurrentApplication().exit(); };
+  setTimeout(exit, 6000); // the PC may not answer
+  host.quitApp().then(exit, exit);
+}
+
 function stopGameWithConfirmation() {
   if (api.currentGame === 0) {
     snackbarLog('실행 중인 게임이 없어요');
