@@ -701,7 +701,7 @@ function showApps(host) {
     if (pendingSteamLaunch) {
       pendingSteamLaunch = false;
       if (steamApp) {
-        setTimeout(function() { startGame(host, steamApp.id); }, 300);
+        setTimeout(function() { startNewSteam(host, steamApp.id); }, 300);
       } else {
         snackbarLog('게임 목록에 스팀이 없어요. Sunshine에 Steam Big Picture를 추가해 주세요.');
       }
@@ -796,6 +796,32 @@ function showAppsMode() {
   Navigation.start();
 }
 
+
+// Used by auto connect: always opens a new Steam Big Picture. Sunshine does not
+// notice when Big Picture is closed on the PC, so resuming a session left from
+// an earlier time could show the bare desktop. Choosing the Steam card by hand
+// still resumes.
+const STEAM_CLOSE_DELAY = 2000; // Steam needs a moment to close the old window
+function startNewSteam(host, appID) {
+  var giveUp = function(error) {
+    console.error('%c[index.js, startNewSteam]', 'color: green;', 'Could not start a new session: ' + error);
+    snackbarLog('PC에 연결하지 못했어요');
+    showApps(host);
+  };
+
+  host.refreshServerInfo().then(function() {
+    if (host.currentGame != appID) { // nothing to end, or another app: startGame asks first
+      startGame(host, appID);
+      return;
+    }
+    $('#loadingMessage').text('스팀 빅픽처를 새로 여는 중…');
+    playGameMode();
+    return host.quitApp().then(function() {
+      // If the PC kept the session after all, startGame resumes it.
+      setTimeout(function() { startGame(host, appID); }, STEAM_CLOSE_DELAY);
+    });
+  }).catch(giveUp);
+}
 
 // start the given appID.  if another app is running, offer to quit it.
 // if the given app is already running, just resume it.
@@ -989,9 +1015,9 @@ function fullscreenNaclModule() {
 }
 
 // Menu over the stream, opened with the Xbox button (or View + Menu held for a
-// second). Leaving the app any other way keeps the session on the PC, so the
-// next start resumes it. Quitting here ends it, so the next start opens a new
-// Steam Big Picture.
+// second). Quitting here also closes Steam Big Picture on the PC. Leaving the
+// app any other way keeps the session there until the next start, which ends it
+// and opens a new one (startNewSteam).
 var isStreamMenuOpen = false;
 var quitAfterStream = false;
 
