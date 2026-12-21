@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="-1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreeLink</title>
+  <link rel="stylesheet" href="static/css/roboto.css">
+  <link rel="stylesheet" href="static/css/material.min.css">
+  <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="static/css/material-icons.css">
+  <script type="text/javascript" src="platform.js"></script>
+</head>
+<body data-name="moonlight-chrome" data-tools="emscripten" data-configs="Debug Release" data-path="{tc}/{config}">
+  <div class="mdl-layout mdl-js-layout">
+    <header id="main-navigation" class="mdl-layout__header mdl-layout__header--transparent">
+      <div class="mdl-layout__header-row">
+        <button id="backIcon" class="mdl-button mdl-js-button mdl-button--icon" role="link" aria-label="PC 고르기">
+          <i class="material-icons">keyboard_arrow_left</i>
+        </button>
+        <!-- Title -->
+        <span class="mdl-layout-title">FREE<span>LINK</span></span>
+        <!-- Add spacer, to align navigation to the right -->
+        <div class="mdl-layout-spacer"></div>
+        <!-- Navigation -->
+        <nav class="mdl-navigation">
+          <div class="nav-menu-parent">
+            <div id="resolutionMenu">
+              <button id="selectResolution" data-value="1920:1080" class="mdl-button mdl-js-button">1080p</button>
+            </div>
+
+            <ul class="resolutionMenu mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="selectResolution">
+              <li class="mdl-menu__item" data-value="858:480">480p</li>
+              <li class="mdl-menu__item" data-value="1280:720">720p</li>
+              <li class="mdl-menu__item" data-value="1920:1080">1080p</li>
+              <li class="mdl-menu__item" data-value="2560:1440">1440p</li>
+              <li class="mdl-menu__item" data-value="3840:2160">4K</li>
+            </ul>
+
+            <div id="resolutionTooltip" class="mdl-tooltip" for="resolutionMenu">해상도</div>
+          </div>
+          <div class="nav-menu-parent">
+            <div id="framerateMenu">
+              <button id="selectFramerate" data-value="60" class="mdl-button mdl-js-button">60 FPS</button>
+            </div>
+
+            <ul class="framerateMenu mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="selectFramerate">
+              <li class="mdl-menu__item" data-value="30">30 FPS</li>
+              <li class="mdl-menu__item" data-value="60">60 FPS</li>
+            </ul>
+
+            <div id="framerateTooltip" class="mdl-tooltip" for="framerateMenu">프레임</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <div id="bandwidthMenu">
+              <button id="bitrateField" class="mdl-button">20 Mbps</button>
+            </div>
+
+            <div class="bitrateMenu mdl-menu mdl-js-menu mdl-js-ripple-effect" for="bandwidthMenu">
+              <input id="bitrateSlider" class="mdl-slider mdl-js-slider" type="range" min="0" max="100" step="0.5" value="20">
+            </div>
+
+            <div id="bandwidthTooltip" class="mdl-tooltip" for="bandwidthMenu">화질(비트레이트)</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <div id="codecVideoMenu">
+              <button id="selectCodecVideo" data-value=0x0001 class="mdl-button mdl-js-button">H264</button>
+            </div>
+
+            <ul class="codecVideoMenu mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="selectCodecVideo">
+              <li class="mdl-menu__item" data-value=0x0001>H264</li>
+              <li class="mdl-menu__item" data-value=0x0101>HEVC</li>
+              <li class="mdl-menu__item" data-value=0x0201>HEVC Main10</li>
+              <li class="mdl-menu__item" data-value=0x1201>AV1</li>
+              <li class="mdl-menu__item" data-value=0x2201>AV1 Main10</li>
+
+
+            </ul>
+            <div id="codecVideoMenuTooltip" class="mdl-tooltip" for="codecVideoMenu">영상 코덱</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="externalAudioBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="remoteAudioEnabledSwitch">
+              <input type="checkbox" id="remoteAudioEnabledSwitch" class="mdl-icon-toggle__input">
+              <i class="mdl-icon-toggle__label material-icons">volume_up</i>
+            </label>
+            <div id="externalAudioTooltip" class="mdl-tooltip" for="externalAudioBtn">소리를 PC에서도 내기</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="optimizeGamesBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="optimizeGamesSwitch">
+              <input type="checkbox" id="optimizeGamesSwitch" class="mdl-icon-toggle__input">
+              <i class="mdl-icon-toggle__label material-icons">timeline</i>
+            </label>
+            <div id="optimizeGamesTooltip" class="mdl-tooltip" for="optimizeGamesBtn">게임 설정 자동 맞춤</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="framePacingBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="framePacingSwitch">
+              <input type="checkbox" id="framePacingSwitch" class="mdl-icon-toggle__input">
+              <i class="mdl-icon-toggle__label material-icons">graphic_eq</i>
+            </label>
+            <div id="framePacingTooltip" class="mdl-tooltip" for="framePacingBtn">프레임 고르게</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="audioSyncBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="audioSyncSwitch">
+              <input type="checkbox" id="audioSyncSwitch" class="mdl-icon-toggle__input">
+              <i class="mdl-icon-toggle__label material-icons">sync</i>
+            </label>
+            <div id="audioSyncTooltip" class="mdl-tooltip" for="audioSyncBtn">소리 싱크 맞추기</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="hdrBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="hdrSwitch">
+              <input type="checkbox" id="hdrSwitch" class="mdl-icon-toggle__input">
+              <i class="mdl-icon-toggle__label material-icons">hdr_on</i>
+            </label>
+            <div id="hdrTooltip" class="mdl-tooltip" for="hdrBtn">HDR 켜기</div>
+          </div>
+
+          <div class="nav-menu-parent">
+            <label id="steamQuickStartBtn" class="mdl-icon-toggle mdl-js-icon-toggle mdl-js-ripple-effect" for="steamQuickStartSwitch">
+              <input type="checkbox" id="steamQuickStartSwitch" class="mdl-icon-toggle__input" checked>
+              <i class="mdl-icon-toggle__label material-icons">videogame_asset</i>
+            </label>
+            <div id="steamQuickStartTooltip" class="mdl-tooltip" for="steamQuickStartBtn">켜면 바로 스팀 실행</div>
+          </div>
+		  
+          <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="quitCurrentApp" aria-label="실행 중인 게임 끄기">
+            <i class="material-icons">remove_circle_outline</i>게임 끄기
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content" class="mdl-layout__content">
+      <div id="host-grid">
+        <div class="add-host-card mdl-card mdl-shadow--4dp" id="addHostCell">
+          <div class="mdl-card__title mdl-card--expand" id="addHostIcon" role="link" tabindex="0" aria-label="PC 추가">
+            <h2 class="mdl-card__title-text">PC 추가</h2>
+          </div>
+        </div>
+      </div>
+      <div id="game-grid"></div>
+      <div id="listener"></div>
+      <!-- NaCl module placeholder, NaCl gets thrown into here -->
+      <div id="loadingSpinner" class="mdl-progress mdl-js-progress mdl-progress__indeterminate">
+        <h5 id="loadingMessage"></h5>
+      </div>
+      <div id="naclSpinner" class="mdl-progress mdl-js-progress mdl-progress__indeterminate">
+        <h5 id="naclSpinnerMessage"></h5>
+      </div>
+      <div id="modelCodePlaceholder"></div>
+    </main>
+  </div>
+  <script defer src="static/js/jquery-2.2.0.min.js"></script>
+  <script defer src="static/js/material.min.js"></script>
+  <script type="text/javascript" src="platform/messages.js"></script>
+  <script type="text/javascript" src="platform/common.js"></script>
+  <script type="text/javascript" src="platform/gamepad.js"></script>
+  <script type="text/javascript" src="platform/index.js"></script>
+  <script type="text/javascript" src="platform/navigation.js"></script>
+  <script type="text/javascript" src="platform/remote_controller.js"></script>
+  <script type="text/javascript" src="static/js/utils.js"></script>
+  <script type="text/javascript" src="static/js/mdns-browser/dns.js"></script>
+  <script type="text/javascript" src="static/js/mdns-browser/main.js"></script>
+  <dialog id="pairingDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">PC와 연결하기</h3>
+    <div class="mdl-dialog__content">
+      <p id="pairingDialogText">
+        게임 PC의 Sunshine 설정 화면에 PIN을 넣어 주세요.
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelPairingDialog">취소</button>
+    </div>
+  </dialog>
+  <dialog id="restartMoonlightDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">앱 다시 켜기</h3>
+    <div class="mdl-dialog__content">
+      <p id="restartMoonlightDialogText">
+        영상 코덱을 바꿨어요. 앱을 껐다 켜 주세요.
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="pressOK">확인</button>
+    </div>
+  </dialog>
+  <dialog id="terminateMoonlightDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">앱 끄기</h3>
+    <div class="mdl-dialog__content">
+      <p id="terminateMoonlightDialogText">
+        FreeLink를 끌까요?
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelTerminateMoonlight">취소</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="exitTerminateMoonlight">끄기</button>
+    </div>
+  </dialog>
+  <dialog id="quitAppDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">게임을 끌까요?</h3>
+    <div class="mdl-dialog__content">
+      <p id="quitAppDialogText">
+        Y is already running. Would you like to quit Y?
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelQuitApp">아니요</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="continueQuitApp">네</button>
+    </div>
+  </dialog>
+  <dialog id="deleteHostDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">PC 지우기</h3>
+    <div class="mdl-dialog__content">
+      <p id="deleteHostDialogText">
+        Are you sure you want to delete this host?
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelDeleteHost">아니요</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="continueDeleteHost">네</button>
+    </div>
+  </dialog>
+	<dialog id="addHostDialog" class="mdl-dialog">
+	  <h3 class="mdl-dialog__title">PC 직접 추가</h3>
+	  <div class="mdl-dialog__content">
+	    <div class="mdl-textfield mdl-js-textfield mdl-textfield--floating-label">
+	    <label class="mdl-checkbox mdl-js-checkbox mdl-js-ripple-effect" for="manualInputToggle">
+		  <input type="checkbox" id="manualInputToggle" class="mdl-checkbox__input" onchange="toggleManualInput()">
+		  <span class="mdl-checkbox__label">게임 PC의 IP를 골라 주세요 (직접 입력하려면 선택)</span>
+		</label>
+		<div id="manualInput" style="display: none;">
+		  <input type="text" id="manualIPAddress" class="mdl-textfield__input hovered" placeholder="게임 PC IP 주소">
+		</div>
+		  <select id="ipPart1" name="ipPart1" style="width: 50px;" tabindex="-1"></select>
+		  <select id="ipPart2" name="ipPart2" style="width: 50px;" tabindex="-1"></select>
+		  <select id="ipPart3" name="ipPart3" style="width: 50px;" tabindex="-1"></select>
+		  <select id="ipPart4" name="ipPart4" style="width: 50px;" tabindex="-1"></select>
+		</div>
+	  </div>
+	  <div class="mdl-dialog__actions">
+	    <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelAddHost">취소</button>
+	    <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="continueAddHost">추가</button>
+	  </div>
+	</dialog>
+  <dialog id="restartMoonlightDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">앱 다시 켜기</h3>
+    <div class="mdl-dialog__content">
+      <p id="restartMoonlightDialogText">
+        영상 코덱을 바꿨어요. 앱을 껐다 켜 주세요.
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="pressOK">확인</button>
+    </div>
+  </dialog>
+  <dialog id="terminateMoonlightDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">앱 끄기</h3>
+    <div class="mdl-dialog__content">
+      <p id="terminateMoonlightDialogText">
+        FreeLink를 끌까요?
+      </p>
+    </div>
+    <div class="mdl-dialog__actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="cancelTerminateMoonlight">취소</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="exitTerminateMoonlight">끄기</button>
+    </div>
+  </dialog>
+  <div id="snackbar" class="mdl-snackbar mdl-js-snackbar">
+    <div class="mdl-snackbar__text"></div>
+    <button id="snackButton" class="mdl-snackbar__action" type="button"></button>
+    <!-- This button exists to suppress the snackbar warning, we're really using a toast -->
+  </div>
+  <video id='nacl_module' autoplay tabindex="-1"></video>
+  <script>
+    const ipParts = [
+      { element: 'ipPart1', selectedValue: 192 },
+      { element: 'ipPart2', selectedValue: 168 },
+      { element: 'ipPart3' },
+      { element: 'ipPart4' },
+    ];
+
+    ipParts.forEach(ipPart => {
+      const element = document.getElementById(ipPart.element);
+      populateSelect(element, 0, 255, ipPart.selectedValue);
+    });
+
+    function toggleManualInput() {
+      const manualInputToggle = document.getElementById('manualInputToggle');
+      const manualInputDiv = document.getElementById('manualInput');
+      const displayStyle = manualInputToggle.checked ? 'none' : 'inline-block';
+
+      manualInputDiv.style.display = manualInputToggle.checked ? 'block' : 'none';
+
+      ipParts.forEach(ipPart => {
+        const element = document.getElementById(ipPart.element);
+        element.style.display = displayStyle;
+      });
+    }
+
+    function populateSelect(element, start, end, selectedValue) {
+      for (let i = start; i <= end; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.text = i;
+        if (i === selectedValue) {
+          option.selected = true;
+        }
+        element.appendChild(option);
+      }
+    }
+  </script>
+</body>
+</html>

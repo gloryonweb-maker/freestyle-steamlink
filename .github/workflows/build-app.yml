@@ -1,0 +1,172 @@
+name: Build FreeLink app (.wgt)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TIZEN_STUDIO_VER: 5.6
+  # The author key only lives in the Actions cache of this repo. Keep the
+  # same key between builds, or the TV refuses to update the app in place.
+  KEY_PW: freelink-author-key
+
+jobs:
+  # 1) Compile the Moonlight core to WebAssembly with Samsung's Emscripten.
+  wasm:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    steps:
+      - name: Install build tools
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq cmake git ninja-build python2 unzip wget nodejs npm zip ca-certificates
+          ln -sf /usr/bin/python2 /usr/bin/python
+
+      - uses: actions/checkout@v4
+
+      - name: Cache Samsung Emscripten
+        id: emcache
+        uses: actions/cache@v4
+        with:
+          path: /opt/emscripten-release-bundle
+          key: samsung-emscripten-1.39.4.7
+
+      - name: Install Samsung Emscripten 1.39.4.7
+        if: steps.emcache.outputs.cache-hit != 'true'
+        run: |
+          cd /opt
+          wget -nv -O em.zip 'https://developer.samsung.com/smarttv/file/a5013a65-af11-4b59-844f-2d34f14d19a9'
+          unzip -q em.zip
+          rm em.zip
+          cd emscripten-release-bundle/emsdk
+          ./emsdk activate latest-fastcomp
+
+      - name: Build
+        run: |
+          cd /opt/emscripten-release-bundle/emsdk && ./emsdk activate latest-fastcomp >/dev/null && cd -
+          cmake -DCMAKE_TOOLCHAIN_FILE=/opt/emscripten-release-bundle/emsdk/fastcomp/emscripten/cmake/Modules/Platform/Emscripten.cmake -G Ninja -S . -B build
+          cmake --build build
+          cmake --install build --prefix build
+          mkdir -p build/widget/icons
+          cp icons/* build/widget/icons/
+          cp icons/icon.png build/widget/ || true
+          ls -la build/widget
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget
+          path: build/widget
+
+  # 2) Sign it as a .wgt with the Tizen Studio CLI and publish a release.
+  package:
+    needs: wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: widget
+          path: widget
+
+      - name: Restore author certificate
+        id: keycache
+        uses: actions/cache@v4
+        with:
+          path: keystore
+          key: freelink-author-key-v1
+
+      - name: Install Tizen Studio CLI
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq expect zip
+          curl -fsSLo tizen-installer "https://download.tizen.org/sdk/Installer/tizen-studio_${TIZEN_STUDIO_VER}/web-cli_Tizen_Studio_${TIZEN_STUDIO_VER}_ubuntu-64.bin"
+          chmod +x tizen-installer
+          ./tizen-installer --accept-license "${GITHUB_WORKSPACE}/tizen-studio" > installer.log 2>&1 || { tail -60 installer.log; exit 1; }
+          rm tizen-installer
+          echo "${GITHUB_WORKSPACE}/tizen-studio/tools/ide/bin" >> "$GITHUB_PATH"
+
+      - name: Create author certificate (first run only)
+        if: steps.keycache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p keystore
+          tizen certificate -a FreeLink -p "$KEY_PW" -c KR -n gloryonweb -f freelink-author -- "${GITHUB_WORKSPACE}/keystore"
+
+      - name: Write signing profile
+        run: |
+          CERTS="${GITHUB_WORKSPACE}/tizen-studio/tools/certificate-generator/certificates"
+          mkdir -p "${GITHUB_WORKSPACE}/profile"
+          cat > "${GITHUB_WORKSPACE}/profile/profiles.xml" <<XML
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <profiles active="FreeLink" version="3.1">
+          <profile name="FreeLink">
+          <profileitem ca="${CERTS}/developer/tizen-developer-ca.cer" distributor="0" key="${GITHUB_WORKSPACE}/keystore/freelink-author.p12" password="${KEY_PW}" rootca=""/>
+          <profileitem ca="${CERTS}/distributor/sdk-public/tizen-distributor-ca.cer" distributor="1" key="${CERTS}/distributor/sdk-public/tizen-distributor-signer.p12" password="tizenpkcs12passfordsigner" rootca=""/>
+          <profileitem ca="" distributor="2" key="" password="" rootca=""/>
+          </profile>
+          </profiles>
+          XML
+          sed -i 's/^ *//' "${GITHUB_WORKSPACE}/profile/profiles.xml"
+          tizen cli-config "profiles.path=${GITHUB_WORKSPACE}/profile/profiles.xml"
+
+      - name: Set app version (1.0.<build number>)
+        run: |
+          VER="1.0.${GITHUB_RUN_NUMBER}"
+          echo "APP_VER=${VER}" >> "$GITHUB_ENV"
+          sed -i "s/ version=\"[0-9.]*\" viewmodes/ version=\"${VER}\" viewmodes/" widget/config.xml
+          grep -o 'version="[0-9.]*" viewmodes' widget/config.xml
+
+      - name: Sign and package
+        run: |
+          mkdir -p release
+          tizen package -t wgt -s FreeLink -o "${GITHUB_WORKSPACE}/release" -- "${GITHUB_WORKSPACE}/widget" < /dev/null || true
+          WGT=$(find release -name "*.wgt" | head -1)
+          test -n "$WGT" || { find / -name cli.log -path "*cli/logs*" 2>/dev/null | xargs -r tail -40; exit 1; }
+          [ "$WGT" = "release/FreeLink.wgt" ] || mv "$WGT" release/FreeLink.wgt
+          unzip -l release/FreeLink.wgt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeLink-wgt
+          path: release/FreeLink.wgt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VER }}
+          name: FreeLink v${{ env.APP_VER }}
+          make_latest: true
+          files: release/FreeLink.wgt
+
+  # 3) Windows installer that finds the Freestyle / TV and installs the app.
+  installer:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build FreeLink-Installer.exe
+        working-directory: installer
+        shell: bash
+        run: |
+          npm ci
+          npm run bundle
+          node --experimental-sea-config sea-config.json
+          cp "$(node -p process.execPath)" dist/FreeLink-Installer.exe
+          npx postject dist/FreeLink-Installer.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+          echo "APP_VER=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Add to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VER }}
+          make_latest: true
+          files: installer/dist/FreeLink-Installer.exe

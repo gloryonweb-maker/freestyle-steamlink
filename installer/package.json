@@ -1,0 +1,17 @@
+{
+  "name": "freelink-installer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows installer for FreeLink on the Freestyle and Samsung TVs.",
+  "main": "install.js",
+  "scripts": {
+    "bundle": "node make-guide.js && ncc build install.js -o dist --minify"
+  },
+  "dependencies": {
+    "adbhost": "0.0.2"
+  },
+  "devDependencies": {
+    "@vercel/ncc": "^0.38.3",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

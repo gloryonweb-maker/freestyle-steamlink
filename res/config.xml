@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns:tizen="http://tizen.org/ns/widgets" xmlns="http://www.w3.org/ns/widgets" id="https://github.com/gloryonweb-maker/freestyle-steamlink" version="1.0.0" viewmodes="fullscreen">
+    <access origin="*"></access>
+    <tizen:application id="FrstySteam.FreeLink" package="FrstySteam" required_version="5.5" launch_mode="caller"/>
+    <content src="index.html"/>
+    <author href="https://github.com/gloryonweb-maker">gloryonweb-maker</author>
+    <description>PC 스팀 게임을 프리스타일·삼성 TV로 스트리밍 (Moonlight 기반)</description>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <icon src="./icons/icon128.png"/>
+    <name>FreeLink</name>
+    <tizen:privilege name="http://tizen.org/privilege/unlimitedstorage"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.audio"/>
+    <tizen:privilege name="http://developer.samsung.com/privilege/productinfo"/>
+    <tizen:privilege name="http://tizen.org/privilege/mediastorage"/>
+    <tizen:privilege name="http://tizen.org/privilege/fullscreen"/>
+    <tizen:metadata key="http://samsung.com/tv/metadata/use.voiceguide" value="false" />
+    <tizen:metadata key="http://samsung.com/tv/metadata/use.game.mode" value="true"/>
+    <tizen:metadata key="http://samsung.com/tv/metadata/floating.navigation" value="false"/>
+    <tizen:setting pointing-device-support='enable' screen-orientation="landscape" context-menu="enable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
